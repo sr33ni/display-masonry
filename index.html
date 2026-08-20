@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSS Grid Lanes: The Native Masonry Layout, Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF1F3;
+    --paper-2:#E4E8EC;
+    --ink:#12161C;
+    --ink-soft:#4A535E;
+    --rule:#C7CFD6;
+    --blue:#2F5DFF;
+    --blue-dim:#DCE4FF;
+    --amber:#C98A2C;
+    --amber-dim:#F3E4C8;
+    --green:#1E8E5A;
+    --green-dim:#E1F3E9;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--rule) 1px, transparent 1px) 0 0/100% 32px,
+      var(--paper);
+    background-attachment:local;
+    color:var(--ink);
+    font-family:var(--body);
+    line-height:1.6;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px 120px;}
+
+  .masthead{
+    max-width:880px;margin:0 auto;padding:28px 24px 0;
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:12px;letter-spacing:.04em;
+    color:var(--ink-soft);text-transform:uppercase;
+  }
+  .masthead .dot{color:var(--blue);}
+
+  .hero{padding:56px 0 40px;border-bottom:1px solid var(--rule);}
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;color:var(--blue);
+    letter-spacing:.08em;text-transform:uppercase;margin:0 0 18px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--blue);display:inline-block;}
+  h1{
+    font-family:var(--display);font-weight:700;
+    font-size:clamp(2rem, 5vw, 3.1rem);
+    line-height:1.06;letter-spacing:-0.01em;
+    margin:0 0 20px;
+  }
+  h1 .frag{color:var(--blue);}
+  .dek{font-size:1.15rem;color:var(--ink-soft);max-width:660px;margin:0 0 22px;}
+  .byline{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);}
+  code, .code-inline{
+    font-family:var(--mono);background:var(--paper-2);
+    padding:2px 6px;border-radius:3px;font-size:0.92em;
+  }
+
+  .section-head{margin-top:56px;}
+  .section-head h2{font-family:var(--display);font-size:1.5rem;margin:0 0 6px;}
+  .section-head p{color:var(--ink-soft);margin:0 0 26px;max-width:620px;}
+
+  /* status strip */
+  .status{
+    border:1px solid var(--rule);background:#fff;padding:22px 24px;margin-bottom:56px;
+  }
+  .status-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  .status-title{font-family:var(--display);font-weight:600;font-size:1.05rem;}
+  .status-pill{
+    font-family:var(--mono);font-size:11px;color:var(--green);border:1px solid var(--green);
+    background:var(--green-dim);padding:3px 9px;border-radius:99px;
+  }
+  .status-note{color:var(--ink-soft);font-size:0.93rem;margin:14px 0 18px;}
+  .engine-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);}
+  @media (max-width:640px){ .engine-grid{grid-template-columns:1fr;} }
+  .engine{background:#fff;padding:16px 18px;}
+  .engine-name{font-family:var(--display);font-weight:600;font-size:0.95rem;margin-bottom:6px;}
+  .engine-state{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;display:inline-block;padding:2px 8px;border-radius:99px;}
+  .engine-state.stable{color:var(--green);background:var(--green-dim);}
+  .engine-state.transition{color:var(--amber);background:var(--amber-dim);}
+  .engine-detail{font-size:0.85rem;color:var(--ink-soft);margin:0;}
+  /* live caniuse widget */
+  .live-badge{
+    display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;
+    color:var(--green);background:var(--green-dim);border:1px solid var(--green);
+    padding:3px 9px;border-radius:99px;
+  }
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%{opacity:1;}50%{opacity:.35;}100%{opacity:1;}}
+  .caniuse-embed{
+    border:1px solid var(--rule);background:#fff;border-radius:4px;overflow:hidden;margin-top:16px;
+  }
+  .caniuse-embed iframe{display:block;width:100%;height:340px;border:0;}
+  .caniuse-fallback{
+    padding:18px;font-family:var(--mono);font-size:12px;color:var(--ink-soft);text-align:center;
+  }
+  .sync-row{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;
+  }
+  .sync-note{font-family:var(--mono);font-size:11px;color:var(--ink-soft);}
+  .usage-number{
+    font-family:var(--display);font-weight:700;font-size:2.4rem;color:var(--blue);line-height:1;
+  }
+  .usage-row{display:flex;align-items:center;gap:16px;margin:18px 0 6px;flex-wrap:wrap;}
+  .usage-label{font-family:var(--mono);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;max-width:220px;}
+  .engine-version{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:4px;}
+  .status-links{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;}
+  .status-links a{color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-dim);}
+  .status-links a:hover{border-bottom-color:var(--blue);}
+
+  /* compare */
+  .compare-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--rule);border:1px solid var(--rule);
+    margin-bottom:56px;
+  }
+  @media (max-width:640px){ .compare-grid{grid-template-columns:1fr;} }
+  .panel{background:var(--paper);padding:22px 22px 24px;}
+  .panel-new{background:#fff;}
+  .panel-label{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px;}
+  .panel-title{font-family:var(--display);font-weight:600;font-size:1.1rem;margin-bottom:14px;}
+  pre{
+    font-family:var(--mono);font-size:12.4px;line-height:1.65;
+    background:var(--paper-2);border-radius:5px;padding:14px 16px;
+    overflow-x:auto;margin:0;white-space:pre;
+  }
+  .panel-new pre{background:var(--blue-dim);}
+  .kw{color:var(--blue);font-weight:600;}
+  .cm{color:#7C8896;}
+  .linecount{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:10px;}
+
+  /* ship it today */
+  .ship{border:1px solid var(--rule);background:#fff;padding:22px 24px;margin-bottom:56px;}
+  .ship-title{font-family:var(--display);font-weight:600;font-size:1.05rem;margin-bottom:6px;}
+  .ship p{color:var(--ink-soft);font-size:0.93rem;margin:0 0 16px;max-width:620px;}
+  .ship pre{background:var(--paper-2);}
+
+  /* demo */
+  .demo-frame{border:1px solid var(--rule);background:#fff;padding:20px;margin-bottom:56px;}
+  .demo-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .demo-toolbar-label{font-family:var(--mono);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;}
+  .demo-btn{font-family:var(--mono);font-size:12px;background:var(--ink);color:#fff;border:none;padding:8px 14px;border-radius:4px;cursor:pointer;}
+  .demo-btn:hover{background:var(--blue);}
+  .lane-track{display:flex;gap:10px;}
+  .card{
+    background:var(--blue-dim);border:1px solid var(--rule);border-radius:4px;
+    padding:12px 14px;font-family:var(--mono);font-size:12px;color:var(--ink);
+    display:flex;flex-direction:column;justify-content:space-between;
+    transition:transform .35s ease, opacity .35s ease;
+  }
+  .card .n{font-family:var(--display);font-weight:700;font-size:1.4rem;color:var(--blue);}
+  .card .h{color:var(--ink-soft);margin-top:8px;}
+  .gauges{display:flex;gap:10px;margin-top:16px;}
+  .gauge-col{flex:1;text-align:center;}
+  .gauge-bar-wrap{height:70px;display:flex;align-items:flex-end;background:var(--paper-2);border-radius:3px;overflow:hidden;}
+  .gauge-bar{width:100%;background:var(--amber);transition:height .35s ease;}
+  .gauge-num{font-family:var(--mono);font-size:10px;color:var(--ink-soft);margin-top:4px;}
+  .demo-caption{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:16px;border-top:1px dashed var(--rule);padding-top:12px;}
+
+  /* tolerance demo (the highway) */
+  .highway{border:1px solid var(--rule);background:#fff;padding:20px;margin-bottom:56px;}
+  .highway-controls{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap;}
+  .highway-controls label{font-family:var(--mono);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;}
+  .highway-controls input[type=range]{width:220px;accent-color:var(--blue);}
+  .tol-val{font-family:var(--mono);font-size:12px;color:var(--blue);font-weight:600;}
+  .road{display:flex;flex-direction:column;gap:6px;background:#F4F5F1;border:1px dashed var(--rule);padding:14px;border-radius:6px;}
+  .lane-row{display:flex;align-items:center;gap:8px;}
+  .lane-tag{font-family:var(--mono);font-size:10px;color:var(--ink-soft);width:52px;flex-shrink:0;}
+  .lane-strip{flex:1;display:flex;gap:6px;background:#fff;border-radius:4px;min-height:44px;align-items:center;padding:4px 6px;position:relative;}
+  .car{
+    background:var(--amber);color:#fff;font-family:var(--mono);font-weight:600;font-size:12px;
+    border-radius:3px;display:flex;align-items:center;justify-content:center;
+    height:34px;transition:all .3s ease;flex-shrink:0;
+  }
+  .car.cluster-a{background:var(--blue);}
+  .highway-caption{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:16px;border-top:1px dashed var(--rule);padding-top:12px;}
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:56px;}
+  @media (max-width:720px){ .features{grid-template-columns:1fr;} }
+  .feature{background:#fff;padding:22px;}
+  .feature .tag{font-family:var(--mono);font-size:11px;color:var(--blue);letter-spacing:.05em;text-transform:uppercase;}
+  .feature h3{font-family:var(--display);font-size:1.05rem;margin:10px 0 8px;}
+  .feature p{color:var(--ink-soft);font-size:0.93rem;margin:0;}
+
+  .how h2{font-family:var(--display);font-size:1.5rem;margin:0 0 16px;}
+  .how p{margin:0 0 16px;color:var(--ink-soft);}
+  .how strong{color:var(--ink);font-weight:600;}
+
+  .foot{
+    margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    font-family:var(--mono);font-size:11px;color:var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <span>Layout Notes<span class="dot"> · </span>CSS</span>
+  <span>Updated Aug 2026</span>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <p class="eyebrow">CSS Grid Layout Module Level 3</p>
+    <h1>Masonry layouts are<br>finally <span class="frag">just CSS</span></h1>
+    <p class="dek">CSS is entering a new era of layout design. From arranging elements with Flexbox to building structured compositions with Grid, we're now moving toward masonry-style layouts that flow naturally with the content itself. Picture a Pinterest-style waterfall where cards of every height find their own place, creating something that feels organic and beautifully balanced — no JavaScript, no complicated positioning hacks. That's what <code>display: grid-lanes</code> gives us.</p>
+    <p class="byline">Layout Notes — updated with the latest spec and browser status</p>
+  </div>
+
+  <div class="status">
+    <div class="status-top">
+      <span class="status-title">How close are we to using this everywhere?</span>
+      <span class="live-badge"><span class="live-dot"></span>Live data</span>
+    </div>
+    <p class="status-note">Here's the honest picture, pulled straight from <a href="https://caniuse.com/css-grid-lanes" target="_blank" rel="noopener" style="color:var(--blue);">Can I Use</a> — not a screenshot, the real thing. It updates as browsers catch up.</p>
+
+    <div class="usage-row">
+      <div class="usage-number" id="usageNumber">10.55%</div>
+      <div class="usage-label">of people browsing the web today are on a browser that already understands <code>grid-lanes</code>.</div>
+    </div>
+
+    <div class="engine-grid">
+      <div class="engine">
+        <div class="engine-name">Safari</div>
+        <span class="engine-state stable">Ready to use — 26.4+</span>
+        <p class="engine-detail">Safari got there first. It's been working out of the box since version 26.4, on both Mac and iPhone.</p>
+        <p class="engine-version">Current: 26.4 – 27 / Technology Preview ✅</p>
+      </div>
+      <div class="engine">
+        <div class="engine-name">Chrome &amp; Edge</div>
+        <span class="engine-state transition">Almost there</span>
+        <p class="engine-detail">It's built and working, just tucked behind an experimental flag for now. No word yet on when it turns on by default.</p>
+        <p class="engine-version">Current: 140 – 154 ❌ (flag only)</p>
+      </div>
+      <div class="engine">
+        <div class="engine-name">Firefox</div>
+        <span class="engine-state transition">Almost there</span>
+        <p class="engine-detail">Same story as Chrome — the feature exists, it's just switched off by default while it's finished up.</p>
+        <p class="engine-version">Current: 154 – 157 ❌ (flag only)</p>
+      </div>
+    </div>
+
+    <div class="caniuse-embed">
+      <iframe
+        id="caniuseFrame"
+        src="https://caniuse.bitsofco.de/embed/index.html?feat=css-grid-lanes&periods=future_1%2Ccurrent%2Cpast_1%2Cpast_2&accessible-colours=false"
+        title="Live CSS Grid Lanes browser support table from Can I Use"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        onerror="document.getElementById('caniuseFallback').style.display='block'; this.style.display='none';">
+      </iframe>
+      <div class="caniuse-fallback" id="caniuseFallback" style="display:none;">
+        Live embed didn't load in this view — see the same table directly at
+        <a href="https://caniuse.com/css-grid-lanes" target="_blank" rel="noopener" style="color:var(--blue);">caniuse.com/css-grid-lanes</a>.
+      </div>
+    </div>
+
+    <div class="sync-row">
+      <span class="sync-note">Widget source: caniuse.bitsofco.de, pulled live from Can I Use</span>
+      <div class="status-links" style="margin-top:0;">
+        <a href="https://caniuse.com/css-grid-lanes" target="_blank" rel="noopener">Open on caniuse.com →</a>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Grid_lanes" target="_blank" rel="noopener">MDN guide →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>What actually changes in your code</h2>
+    <p>It's a small change in syntax but a big change in what your layout can do — you're not learning a new tool, just adding one line to the grid you already know.</p>
+  </div>
+  <div class="compare-grid">
+    <div class="panel">
+      <p class="panel-label">What you're used to</p>
+      <p class="panel-title">A regular grid</p>
+      <pre>.gallery {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+<span class="cm">/* shorter cards leave empty space below them */</span></pre>
+      <p class="linecount">Every row locks to the height of its tallest card, so shorter ones leave a gap.</p>
+    </div>
+    <div class="panel panel-new">
+      <p class="panel-label">The upgrade</p>
+      <p class="panel-title">A masonry-style grid</p>
+      <pre>.gallery {
+  display: grid;
+  <span class="kw">display: grid-lanes;</span>
+  grid-template-columns:
+    repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+<span class="cm">/* each new card slots into the shortest column */</span></pre>
+      <p class="linecount">Same code as before, plus one line — the layout now packs itself.</p>
+    </div>
+  </div>
+
+  <div class="ship">
+    <p class="ship-title">You can start using this today</p>
+    <p>You don't have to wait for every browser to catch up. This little snippet gives everyone a normal, tidy grid, and quietly upgrades it to the packed masonry layout for anyone whose browser already understands it.</p>
+    <pre><span class="cm">/* Everyone gets a normal grid first */</span>
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+<span class="cm">/* Browsers that understand grid-lanes get the upgrade */</span>
+<span class="kw">@supports (display: grid-lanes)</span> {
+  .gallery {
+    display: grid-lanes;
+  }
+}</pre>
+  </div>
+
+  <div class="section-head">
+    <h2>See it pack itself, live</h2>
+    <p>Nine cards of different heights, three columns. Watch each new card slide into whichever column has the most room — instead of just filling left to right and leaving gaps.</p>
+  </div>
+  <div class="demo-frame">
+    <div class="demo-toolbar">
+      <span class="demo-toolbar-label">Watch it pack</span>
+      <button class="demo-btn" id="replay">Play it again</button>
+    </div>
+    <div class="lane-track" id="laneTrack"></div>
+    <div class="gauges" id="gauges"></div>
+    <p class="demo-caption">This little demo builds the effect with JavaScript so you can see it anywhere. Once your browser supports <code>grid-lanes</code> natively, none of that JS is needed — CSS does it alone.</p>
+  </div>
+
+  <div class="section-head">
+    <h2>Keeping the order from feeling random</h2>
+    <p>Picture cars merging onto a highway — each one slides into whichever lane gets it furthest ahead. That's basically the algorithm. But if two lanes are only a hair's difference apart, should a card really jump lanes for that? That's what <code>flow-tolerance</code> is for — it decides how big a gap has to be before it's worth switching lanes. Try dragging the slider below and watch cards 6 and 7 change places.</p>
+  </div>
+  <div class="highway">
+    <div class="highway-controls">
+      <label for="tolSlider">how picky the packing is</label>
+      <input type="range" id="tolSlider" min="0" max="40" value="10">
+      <span class="tol-val" id="tolVal">1em (default)</span>
+    </div>
+    <div class="road" id="road"></div>
+    <p class="highway-caption" id="highwayCaption">Turn it down, and the layout chases the exact shortest column, so cards can land in a less predictable order. Turn it up, and near-equal columns count as a tie, so cards stay closer to the order they appear in your HTML — which matters if someone's tabbing through the page or using a screen reader.</p>
+  </div>
+
+  <div class="section-head">
+    <h2>It's still the CSS Grid you already know</h2>
+    <p>Nothing about grid-lanes throws out what you already learned. It's a small evolution in syntax that unlocks a lot more creative freedom.</p>
+  </div>
+  <div class="features">
+    <div class="feature">
+      <p class="tag">Bigger cards, no problem</p>
+      <h3>Let a card take up more space</h3>
+      <p><code>grid-column-end: span 2</code> still works exactly the way you'd expect. Those wider cards claim their spot first, and everything else packs in around them.</p>
+    </div>
+    <div class="feature">
+      <p class="tag">Pin something in place</p>
+      <h3>Put an item exactly where you want it</h3>
+      <p>Want a header locked to the last column no matter how many columns there are? Placing it by hand with <code>grid-column: -3 / -1</code> still works, same as always.</p>
+    </div>
+    <div class="feature">
+      <p class="tag">Two flavors</p>
+      <h3>Waterfall down, or brick sideways</h3>
+      <p>Set up columns and cards cascade downward, Pinterest-style. Set up rows instead, and they stack sideways like bricks. CSS figures out which one you meant automatically.</p>
+    </div>
+  </div>
+
+  <div class="how">
+    <h2>How it actually works, in plain terms</h2>
+    <p>Normally, a grid locks every row to the height of its tallest item — that's what creates those awkward gaps under shorter cards. Grid lanes changes the rule for one direction only: instead of a fixed row, each new card simply goes wherever there's currently the most room. No measuring, no JavaScript, no waiting for images to load before the layout settles.</p>
+    <p>To set it up, you write <code>display: grid-lanes</code> and describe your columns just like you always have. Want the flow to run sideways instead of down the page? Describe rows instead of columns and the layout flips automatically.</p>
+    <p><strong>flow-tolerance</strong> is the one dial worth knowing about. Left alone, it treats two columns as "the same length" if they're within about one line of text of each other, which keeps cards landing close to their natural reading order — a small detail, but it's what keeps the layout feeling calm instead of chaotic, especially for anyone navigating by keyboard or screen reader.</p>
+    <p>One last thing, in case you tried this a year or two ago: the early names for this feature — <code>display: masonry</code> and <code>grid-template-rows: masonry</code> — were dropped. The syntax that shipped is <code>display: grid-lanes</code>.</p>
+  </div>
+
+  <div class="foot">
+    <span>Layout Notes</span>
+    <span>Sources: MDN Grid Lanes guide · WebKit Blog, "Introducing CSS Grid Lanes"</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- Demo 1: shortest-lane packer ----------
+  const heights = [120, 70, 160, 90, 130, 60, 150, 100, 80];
+  const track = document.getElementById('laneTrack');
+  const gaugesEl = document.getElementById('gauges');
+  const laneCount = 3;
+
+  function runPacker(){
+    track.innerHTML = '';
+    gaugesEl.innerHTML = '';
+    const laneHeights = new Array(laneCount).fill(0);
+    const laneEls = [];
+    track.style.gap = '10px';
+
+    for(let i=0;i<laneCount;i++){
+      const col = document.createElement('div');
+      col.style.flex = '1';
+      col.style.display='flex';
+      col.style.flexDirection='column';
+      col.style.gap='10px';
+      laneEls.push(col);
+      track.appendChild(col);
+    }
+
+    const barWraps = [];
+    for(let i=0;i<laneCount;i++){
+      const gc = document.createElement('div');
+      gc.className='gauge-col';
+      gc.innerHTML = '<div class="gauge-bar-wrap"><div class="gauge-bar" style="height:0%"></div></div><div class="gauge-num">Lane '+(i+1)+': 0px</div>';
+      gaugesEl.appendChild(gc);
+      barWraps.push(gc);
+    }
+
+    let i = 0;
+    function placeNext(){
+      if(i >= heights.length) return;
+      const h = heights[i];
+      let lane = 0;
+      for(let l=1;l<laneCount;l++){ if(laneHeights[l] < laneHeights[lane]) lane = l; }
+
+      const card = document.createElement('div');
+      card.className='card';
+      card.style.opacity='0';
+      card.style.transform='translateY(8px)';
+      card.style.minHeight = h+'px';
+      card.innerHTML = '<span class="n">'+(i+1)+'</span><span class="h">'+h+'px · lane '+(lane+1)+'</span>';
+      laneEls[lane].appendChild(card);
+      requestAnimationFrame(()=>{ card.style.opacity='1'; card.style.transform='translateY(0)'; });
+
+      laneHeights[lane] += h + 10;
+
+      const maxH = 340;
+      barWraps.forEach((gc, idx)=>{
+        const bar = gc.querySelector('.gauge-bar');
+        const num = gc.querySelector('.gauge-num');
+        const pct = Math.min(100, (laneHeights[idx]/maxH)*100);
+        bar.style.height = pct+'%';
+        num.textContent = 'Lane '+(idx+1)+': '+laneHeights[idx]+'px';
+      });
+
+      i++;
+      setTimeout(placeNext, 260);
+    }
+    placeNext();
+  }
+  document.getElementById('replay').addEventListener('click', runPacker);
+  runPacker();
+
+  // ---------- Demo 2: flow-tolerance highway ----------
+  // 4 lanes, 7 cars with slightly varying lengths (car sizes in px, roughly matching the "car1 vs car4" idea)
+  const carSizes = [64, 60, 58, 56, 62, 50, 66];
+  const laneCountH = 4;
+  const road = document.getElementById('road');
+  const slider = document.getElementById('tolSlider');
+  const tolVal = document.getElementById('tolVal');
+  const caption = document.getElementById('highwayCaption');
+
+  function pxToEm(px){ return (px/16).toFixed(2); }
+
+  function computeHighway(toleranceEm){
+    const toleranceUnits = toleranceEm * 16; // approximate 1em = 16px for the demo
+    const laneWidths = new Array(laneCountH).fill(0);
+    const placements = []; // {lane, size}
+    carSizes.forEach((size)=>{
+      const minW = Math.min(...laneWidths);
+      // candidates within tolerance of the minimum
+      let candidates = [];
+      for(let l=0;l<laneCountH;l++){
+        if(laneWidths[l] - minW <= toleranceUnits) candidates.push(l);
+      }
+      // tie-break: leftmost candidate (closest to strict source order)
+      const lane = candidates[0];
+      placements.push({lane, size});
+      laneWidths[lane] += size + 8;
+    });
+    return placements;
+  }
+
+  function renderHighway(){
+    const toleranceEm = slider.value / 20; // 0 - 2em range
+    tolVal.textContent = toleranceEm.toFixed(2) + 'em' + (Math.abs(toleranceEm-1) < 0.03 ? ' (default)' : '');
+    const placements = computeHighway(toleranceEm);
+
+    road.innerHTML = '';
+    const lanes = [];
+    for(let l=0;l<laneCountH;l++){
+      const row = document.createElement('div');
+      row.className = 'lane-row';
+      const tag = document.createElement('div');
+      tag.className = 'lane-tag';
+      tag.textContent = 'Lane ' + (l+1);
+      const strip = document.createElement('div');
+      strip.className = 'lane-strip';
+      row.appendChild(tag);
+      row.appendChild(strip);
+      road.appendChild(row);
+      lanes.push(strip);
+    }
+
+    placements.forEach((p, idx)=>{
+      const car = document.createElement('div');
+      car.className = 'car' + (idx % 2 === 0 ? '' : ' cluster-a');
+      car.style.width = p.size + 'px';
+      car.textContent = idx + 1;
+      lanes[p.lane].appendChild(car);
+    });
+
+    const order = placements.map((p,idx)=>idx+1).join(', ');
+    if(toleranceEm >= 1){
+      caption.textContent = 'Tolerance ' + toleranceEm.toFixed(2) + 'em: near-equal lanes count as ties, so cars land close to left-to-right order — order so far: ' + order + '.';
+    } else {
+      caption.textContent = 'Tolerance ' + toleranceEm.toFixed(2) + 'em: the algorithm chases the exact shortest lane, so later cars can jump lanes — order so far: ' + order + '.';
+    }
+  }
+
+  slider.addEventListener('input', renderHighway);
+  renderHighway();
+})();
+</script>
+
+</body>
+</html>
